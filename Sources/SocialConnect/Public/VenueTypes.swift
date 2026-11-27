@@ -49,13 +49,26 @@ public struct VenueCandidate: Sendable, Hashable {
     }
 }
 
-/// One of the current user's own past check-ins. Never pass other people's visits.
+/// One of the current user's own past check-ins, or a passively-detected presence at a venue.
+/// Never pass other people's visits.
 public struct VisitRecord: Sendable, Hashable {
     public let venueID: SuggestionID
     public let date: Date
+    /// How long the user's presence was detected at the venue, if known.
+    ///
+    /// `nil` means dwell time was not tracked for this record — for example an explicit
+    /// check-in, which is inherently deliberate and always counts. When present, it is
+    /// compared against `SuggestionConfiguration.goldenDwellThreshold`: passively-detected
+    /// presence shorter than that (a pass-by that never really stopped — walking or driving
+    /// past without stopping) does not count as interest in the venue, after the stay-point
+    /// detection literature (Li et al., 2008, "Mining User Similarity Based on Location
+    /// History"), which classifies a location as actually visited only once dwell time
+    /// clears a threshold, rather than from mere proximity.
+    public let dwellDuration: TimeInterval?
 
-    public init(venueID: SuggestionID, date: Date) {
+    public init(venueID: SuggestionID, date: Date, dwellDuration: TimeInterval? = nil) {
         self.venueID = venueID
         self.date = date
+        self.dwellDuration = dwellDuration
     }
 }

@@ -47,6 +47,55 @@ final class VenueSuggestionTests: XCTestCase {
         XCTAssertLessThan(inside.suggestions[0].score, outside.suggestions[0].score * 0.5)
     }
 
+    func testPassByBelowTheGoldenDwellThresholdDoesNotCountAsAVisit() {
+        // Six pass-bys, all well under the default 5-minute golden threshold: none of them
+        // stopped, so even repeated presence must not read as interest in the venue.
+        let passedBy = (1...6).map { F.visit("x", hoursAgo: Double($0) * 24, dwellDuration: 30) }
+        let result = F.engine.suggestVenues(context: F.context, candidates: [F.venue("x", meters: 300, onMap: true)], history: passedBy)
+        let reasons = result.suggestions[0].reasons.map(\.reason)
+        XCTAssertFalse(reasons.contains(.visitedOften))
+        XCTAssertFalse(reasons.contains(.usualTimeOfDay))
+    }
+
+    func testDwellAtOrAboveTheGoldenThresholdCountsAsAVisit() {
+        let threshold = SuggestionConfiguration.default.goldenDwellThreshold
+        let stayed = (1...6).map { F.visit("x", hoursAgo: Double($0) * 24, dwellDuration: threshold) }
+        let result = F.engine.suggestVenues(context: F.context, candidates: [F.venue("x", meters: 300, onMap: true)], history: stayed)
+        let reasons = result.suggestions[0].reasons
+        XCTAssertTrue(reasons.map(\.reason).contains(.visitedOften))
+        XCTAssertEqual(reasons.first { $0.reason == .visitedOften }?.count, 6)
+    }
+
+    func testCheckInWithNoDwellDataAlwaysCountsRegardlessOfTheGoldenThreshold() {
+        // Explicit check-ins have no dwell tracking (dwellDuration is nil) and are inherently deliberate.
+        let checkedIn = (1...6).map { F.visit("x", hoursAgo: Double($0) * 24) }
+        let result = F.engine.suggestVenues(context: F.context, candidates: [F.venue("x", meters: 300, onMap: true)], history: checkedIn)
+        XCTAssertTrue(result.suggestions[0].reasons.map(\.reason).contains(.visitedOften))
+    }
+
+    func testOlderQualifyingVisitContributesLessThanAFreshOneToTheFrequencySignal() {
+        let candidates = [F.venue("x", meters: 300, onMap: true)]
+        // 56 days = exactly 8 weeks apart, so both visits land on the same weekday at the same
+        // hour: every other signal matches, isolating the difference to recency decay.
+        let fresh = F.engine.suggestVenues(context: F.context, candidates: candidates, history: [F.visit("x", hoursAgo: 25)])
+        let stale = F.engine.suggestVenues(context: F.context, candidates: candidates, history: [F.visit("x", hoursAgo: 25 + 56 * 24)])
+        // The visit is well past its 30-day half-life, so it must score lower overall.
+        XCTAssertLessThan(stale.suggestions[0].score, fresh.suggestions[0].score)
+    }
+
+    func testGoldenDwellThresholdAndVisitRecencyHalfLifeMustBePositive() {
+        var zeroThreshold = SuggestionConfiguration()
+        zeroThreshold.goldenDwellThreshold = 0
+        XCTAssertThrowsError(try zeroThreshold.validate()) {
+            XCTAssertEqual($0 as? SuggestionConfigurationError, .invalidParameter("goldenDwellThreshold"))
+        }
+        var zeroHalfLife = SuggestionConfiguration()
+        zeroHalfLife.visitRecencyHalfLifeDays = 0
+        XCTAssertThrowsError(try zeroHalfLife.validate()) {
+            XCTAssertEqual($0 as? SuggestionConfigurationError, .invalidParameter("visitRecencyHalfLifeDays"))
+        }
+    }
+
     func testRepeatPenaltyIsExactlyTheConfiguredFactor() throws {
         let candidates = [F.venue("x", meters: 100, onMap: true)]
         // Same history size so the frequency signal is identical; only the visit time changes.

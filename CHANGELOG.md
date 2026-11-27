@@ -14,3 +14,14 @@ and the project follows [Semantic Versioning](https://semver.org).
 - `SuggestionConfiguration` with validation, and per-kind switches.
 - `VenueContext.coordinate` is optional. Without a position the distance signal and radius filter are skipped.
 - Replaceable `SuggestionClock`, with `SystemClock` and `FixedClock`.
+- `VisitRecord.dwellDuration`: a passively-detected presence shorter than
+  `SuggestionConfiguration.goldenDwellThreshold` (default 5 minutes) is a pass-by, not a visit, after
+  the stay-point detection literature (Li et al., 2008) and retail dwell-to-intent research. It is
+  excluded from both the `visitedOften` and `usualTimeOfDay` signals. A record with no
+  `dwellDuration` (e.g. an explicit check-in) always qualifies, so existing callers are unaffected.
+
+### Changed
+- The `visitedOften` signal is now a half-life-decayed sum of qualifying visits
+  (`SuggestionConfiguration.visitRecencyHalfLifeDays`, default 30 days) rather than a flat count, so
+  recent visits count for more than old ones, matching the existing shared-plan-recency decay. This
+  changes venue scores whenever own-visit history is present — see `GoldenTests.testFullSignalVenueScore`.

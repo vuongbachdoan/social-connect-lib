@@ -108,10 +108,14 @@ is still ranked by distance, map membership and popularity.
 | --- | --- | --- | --- |
 | Distance | 0.30 | `exp(-d / 400 m)` | `nearby` |
 | On the user's map | 0.15 | 1 or 0 | `onYourMap` |
-| Own visit count | 0.15 | `ln(1+n) / ln(1+10)`, capped at 1 | `visitedOften` |
+| Own visit frequency | 0.15 | `ln(1+n') / ln(1+10)`, capped at 1, where `n'` is a half-life-30-day-decayed sum of qualifying visits | `visitedOften` |
 | Time of day and weekday/weekend | 0.15 | Gaussian over hour difference, σ = 1.5 h | `usualTimeOfDay` |
 | Friends who visited | 0.10 | `ln(1+n) / ln(1+5)`, capped at 1 | `friendsVisited` |
 | App-wide popularity | 0.15 | `ln(1+n) / ln(1+50)`, capped at 1 | `popular` |
+
+A `VisitRecord` with a `dwellDuration` below `goldenDwellThreshold` (default 5 minutes) is a
+pass-by, not a visit: it is excluded from both the visit frequency and time-of-day signals. A
+record with no `dwellDuration` (for example an explicit check-in) always qualifies.
 
 | Person signal | Default weight | Normalisation | Reason |
 | --- | --- | --- | --- |

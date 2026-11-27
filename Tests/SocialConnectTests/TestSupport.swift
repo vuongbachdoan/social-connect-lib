@@ -38,8 +38,8 @@ enum Fixture {
                        friendVisitCount: friends, communityCheckinCount: community)
     }
 
-    static func visit(_ id: String, hoursAgo: Double) -> VisitRecord {
-        VisitRecord(venueID: SuggestionID(id), date: now.addingTimeInterval(-hoursAgo * 3_600))
+    static func visit(_ id: String, hoursAgo: Double, dwellDuration: TimeInterval? = nil) -> VisitRecord {
+        VisitRecord(venueID: SuggestionID(id), date: now.addingTimeInterval(-hoursAgo * 3_600), dwellDuration: dwellDuration)
     }
 
     static func person(_ id: String, mutual: Int? = nil, plans: Int? = nil, daysAgo: Double? = nil) -> PersonCandidate {

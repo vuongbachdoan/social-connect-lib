@@ -34,7 +34,13 @@ struct VenueScorer {
             if let distance, distance > radius { continue }
 
             let own = visits[candidate.id] ?? []
-            if let last = own.last,
+            // All dates, regardless of dwell qualification: even a pass-by means the user is
+            // right there, which is reason enough not to suggest checking in again right away.
+            let allDates = own.map(\.date)
+            // Qualifying dates only: a pass-by says nothing about *when* the user likes this
+            // venue, for the same reason it says nothing about *whether* they do (see `qualifies`).
+            let qualifyingDates = own.filter { Self.qualifies($0, goldenDwellThreshold: configuration.goldenDwellThreshold) }.map(\.date)
+            if let last = allDates.last,
                now.timeIntervalSince(last) <= configuration.repeatWindow,
                configuration.repeatPolicy == .exclude {
                 continue
@@ -49,13 +55,16 @@ struct VenueScorer {
                 signals.append(Signal(reason: .onYourMap, weight: weights.onUserMap, value: onMap ? 1 : 0, count: nil))
             }
             if hasHistory {
+                let frequency = Self.visitFrequency(
+                    own, now: now, goldenDwellThreshold: configuration.goldenDwellThreshold,
+                    halfLifeDays: configuration.visitRecencyHalfLifeDays)
                 signals.append(Signal(
                     reason: .visitedOften, weight: weights.visitFrequency,
-                    value: Normalization.logSaturation(own.count, saturation: configuration.visitSaturation),
-                    count: own.isEmpty ? nil : own.count))
+                    value: Normalization.logSaturation(frequency.effective, saturation: configuration.visitSaturation),
+                    count: frequency.qualifyingCount == 0 ? nil : frequency.qualifyingCount))
             }
             if let affinity = TimeAffinity.value(
-                visits: own, now: nowLocal, timeZone: context.timeZone,
+                visits: qualifyingDates, now: nowLocal, timeZone: context.timeZone,
                 sigmaHours: configuration.timeSigmaHours, offDayFactor: configuration.offDayFactor) {
                 signals.append(Signal(reason: .usualTimeOfDay, weight: weights.timeAffinity, value: affinity, count: nil))
             }
@@ -74,7 +83,7 @@ struct VenueScorer {
             let reasons = Scoring.reasons(of: signals, threshold: configuration.reasonThreshold, maxReasons: configuration.maxReasons)
             guard !reasons.isEmpty else { continue }
 
-            if let last = own.last, now.timeIntervalSince(last) <= configuration.repeatWindow {
+            if let last = allDates.last, now.timeIntervalSince(last) <= configuration.repeatWindow {
                 score *= configuration.repeatPenalty
             }
             scored.append(Suggestion(id: candidate.id, score: Normalization.clamp01(score), reasons: reasons))
@@ -97,12 +106,35 @@ struct VenueScorer {
     }
 
     /// Own visits grouped by venue, oldest first. Records with an empty id or a non-finite date are ignored.
-    private static func index(_ history: [VisitRecord]) -> [SuggestionID: [Date]] {
-        var grouped: [SuggestionID: [Date]] = [:]
+    private static func index(_ history: [VisitRecord]) -> [SuggestionID: [VisitRecord]] {
+        var grouped: [SuggestionID: [VisitRecord]] = [:]
         for record in history where !record.venueID.rawValue.isEmpty && record.date.timeIntervalSince1970.isFinite {
-            grouped[record.venueID, default: []].append(record.date)
+            grouped[record.venueID, default: []].append(record)
         }
-        for key in grouped.keys { grouped[key]?.sort() }
+        for key in grouped.keys { grouped[key]?.sort { $0.date < $1.date } }
         return grouped
+    }
+
+    /// A pass-by that never dwelled past the golden threshold does not count as interest in
+    /// the venue — see `VisitRecord.dwellDuration`. A record with no dwell data always qualifies.
+    private static func qualifies(_ record: VisitRecord, goldenDwellThreshold: TimeInterval) -> Bool {
+        guard let dwell = record.dwellDuration else { return true }
+        return dwell.isFinite && dwell >= goldenDwellThreshold
+    }
+
+    /// Recency-decayed count of qualifying visits (Koren/half-life style; see
+    /// `SuggestionConfiguration.visitRecencyHalfLifeDays`), and how many of them there were —
+    /// the latter only for the human-readable reason count, never the score itself.
+    private static func visitFrequency(
+        _ records: [VisitRecord], now: Date, goldenDwellThreshold: TimeInterval, halfLifeDays: Double
+    ) -> (effective: Double, qualifyingCount: Int) {
+        var effective = 0.0
+        var qualifyingCount = 0
+        for record in records where qualifies(record, goldenDwellThreshold: goldenDwellThreshold) {
+            qualifyingCount += 1
+            let days = now.timeIntervalSince(record.date) / 86_400
+            effective += Normalization.halfLifeDecay(days, halfLife: halfLifeDays)
+        }
+        return (effective, qualifyingCount)
     }
 }

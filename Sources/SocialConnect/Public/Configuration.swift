@@ -63,6 +63,23 @@ public struct SuggestionConfiguration: Sendable, Equatable {
     public var offDayFactor: Double = 0.5
     /// Number of own visits at which the frequency signal saturates.
     public var visitSaturation: Double = 10
+    /// Minimum dwell time for a passively-detected presence to count as a real visit rather
+    /// than a pass-by, after the stay-point detection literature's time-threshold stay point
+    /// classifiers (Li et al., 2008; surveyed in Zheng, 2015, "Trajectory Data Mining: An
+    /// Overview"), which commonly use dwell thresholds on the order of tens of minutes for
+    /// city-scale GPS trajectories. Venue-level visits are shorter-lived than the neighborhoods
+    /// that literature models, so the default here sits at the lower, venue-appropriate end
+    /// also reported for retail dwell-to-intent research (a canonical "purchase intent"
+    /// threshold around 5 minutes). A record with no `dwellDuration` (for example an explicit
+    /// check-in) is unaffected by this and always counts. Default 5 minutes.
+    public var goldenDwellThreshold: TimeInterval = 5 * 60
+    /// Half-life, in days, of a qualifying own visit's contribution to the frequency signal:
+    /// a visit this many days old counts half as much as a fresh one. After Koren's time-decay
+    /// factor model (Koren, 2009, "Collaborative Filtering with Temporal Dynamics") and the
+    /// related half-life decay formulation for recommender systems (Ding & Li, 2005, "Time
+    /// Weight Collaborative Filtering"), so a long visit history still favours recent interest
+    /// over a flat lifetime count. Default 30 days.
+    public var visitRecencyHalfLifeDays: Double = 30
     public var friendVisitSaturation: Double = 5
     public var popularitySaturation: Double = 50
     /// A venue visited within this many seconds is considered "just visited". Default 4 hours.
@@ -112,6 +129,8 @@ public struct SuggestionConfiguration: Sendable, Equatable {
         try positive(maxRadiusMeters, "maxRadiusMeters")
         try positive(timeSigmaHours, "timeSigmaHours")
         try positive(visitSaturation, "visitSaturation")
+        try positive(goldenDwellThreshold, "goldenDwellThreshold")
+        try positive(visitRecencyHalfLifeDays, "visitRecencyHalfLifeDays")
         try positive(friendVisitSaturation, "friendVisitSaturation")
         try positive(popularitySaturation, "popularitySaturation")
         try positive(mutualFriendSaturation, "mutualFriendSaturation")
