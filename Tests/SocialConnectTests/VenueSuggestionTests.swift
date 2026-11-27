@@ -147,6 +147,28 @@ final class VenueSuggestionTests: XCTestCase {
         XCTAssertEqual(engine.suggestVenues(context: F.context, candidates: bad), .empty)
     }
 
+    func testUnknownPositionRanksByHabitAndSkipsTheRadiusFilter() {
+        let noPosition = VenueContext(coordinate: nil, timeZone: F.utc)
+        // 50 km away would be dropped with a position, but there is none to measure from.
+        let history = (1...4).map { F.visit("habit", hoursAgo: Double($0) * 24) }
+        let result = F.engine.suggestVenues(
+            context: noPosition,
+            candidates: [F.venue("habit", meters: 50_000, onMap: true), F.venue("other", meters: 10, onMap: true)],
+            history: history)
+        XCTAssertEqual(result.suggestions.first?.id, "habit")
+        XCTAssertEqual(result.suggestions.count, 2)
+        let reasons = Set(result.suggestions.flatMap { $0.reasons.map(\.reason) })
+        XCTAssertFalse(reasons.contains(.nearby))
+        XCTAssertEqual(result.skippedInvalidCount, 0)
+    }
+
+    func testUnknownPositionWithNoOtherEvidenceReturnsNothingForUnexplainedVenues() {
+        let noPosition = VenueContext(coordinate: nil, timeZone: F.utc)
+        let result = F.engine.suggestVenues(context: noPosition, candidates: [F.venue("a"), F.venue("b")])
+        XCTAssertTrue(result.suggestions.isEmpty)
+        XCTAssertEqual(result.skippedInvalidCount, 0)
+    }
+
     func testZeroWeightSignalIsIgnoredEntirely() throws {
         var config = SuggestionConfiguration()
         config.venueWeights.popularity = 0

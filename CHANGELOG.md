@@ -12,4 +12,5 @@ and the project follows [Semantic Versioning](https://semver.org).
 - Person signals: mutual friends, shared plans and their recency, plus exclusion lists.
 - Machine-readable reasons with optional counts.
 - `SuggestionConfiguration` with validation, and per-kind switches.
+- `VenueContext.coordinate` is optional. Without a position the distance signal and radius filter are skipped.
 - Replaceable `SuggestionClock`, with `SystemClock` and `FixedClock`.

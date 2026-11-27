@@ -11,7 +11,7 @@ struct VenueScorer {
         now: Date,
         limit: Int
     ) -> SuggestionResult {
-        guard context.coordinate.isValid else {
+        if let origin = context.coordinate, !origin.isValid {
             return SuggestionResult(suggestions: [], skippedInvalidCount: candidates.count)
         }
 
@@ -30,8 +30,8 @@ struct VenueScorer {
             guard Self.isValid(candidate) else { skipped += 1; continue }
             if excluding.contains(candidate.id) { continue }
 
-            let distance = Geo.distanceMeters(context.coordinate, candidate.coordinate)
-            if distance > radius { continue }
+            let distance = context.coordinate.map { Geo.distanceMeters($0, candidate.coordinate) }
+            if let distance, distance > radius { continue }
 
             let own = visits[candidate.id] ?? []
             if let last = own.last,
@@ -40,10 +40,11 @@ struct VenueScorer {
                 continue
             }
 
-            var signals: [Signal] = [
-                Signal(reason: .nearby, weight: weights.distance,
-                       value: Normalization.exponentialDecay(distance, scale: configuration.distanceScaleMeters), count: nil),
-            ]
+            var signals: [Signal] = []
+            if let distance {
+                signals.append(Signal(reason: .nearby, weight: weights.distance,
+                                      value: Normalization.exponentialDecay(distance, scale: configuration.distanceScaleMeters), count: nil))
+            }
             if let onMap = candidate.isOnUserMap {
                 signals.append(Signal(reason: .onYourMap, weight: weights.onUserMap, value: onMap ? 1 : 0, count: nil))
             }

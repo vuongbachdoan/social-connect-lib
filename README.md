@@ -58,6 +58,11 @@ for suggestion in result.suggestions {
 }
 ```
 
+Pass `coordinate: nil` in `VenueContext` when the position is unknown (for example the user has not
+granted location access). The distance signal and the radius filter are then left out, and venues are
+ranked by the remaining signals such as visit history and time of day. A venue with no usable signal at
+all is not returned.
+
 ### People
 
 ```swift

@@ -2,13 +2,15 @@ import Foundation
 
 /// Where and when the suggestion is requested.
 public struct VenueContext: Sendable, Hashable {
-    public let coordinate: Coordinate
+    /// The user's current position, or `nil` when it is unknown (for example location access was not granted).
+    /// Without it the distance signal is left out and no radius filter is applied.
+    public let coordinate: Coordinate?
     /// Used to decide the hour of day and weekday/weekend of "now" and of past visits.
     public let timeZone: TimeZone
     /// Overrides `SuggestionConfiguration.maxRadiusMeters` for this call. Ignored if not finite and positive.
     public let maxRadiusMeters: Double?
 
-    public init(coordinate: Coordinate, timeZone: TimeZone = .current, maxRadiusMeters: Double? = nil) {
+    public init(coordinate: Coordinate?, timeZone: TimeZone = .current, maxRadiusMeters: Double? = nil) {
         self.coordinate = coordinate
         self.timeZone = timeZone
         self.maxRadiusMeters = maxRadiusMeters
