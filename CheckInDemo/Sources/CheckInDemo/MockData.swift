@@ -10,15 +10,18 @@ enum MockData {
     struct DisplayVenue {
         let id: SuggestionID
         let name: String
+        let neighborhood: String
+        let category: String
+        let symbol: String
     }
 
     static let venues: [DisplayVenue] = [
-        .init(id: "cafe-mint", name: "Cà Phê Mint"),
-        .init(id: "noodle-house", name: "Phở Hẻm 32"),
-        .init(id: "riverside-bar", name: "Riverside Bar"),
-        .init(id: "coworking-loft", name: "Loft Coworking"),
-        .init(id: "night-market", name: "Chợ Đêm Bến Thành"),
-        .init(id: "quiet-park", name: "Công Viên Tao Đàn"),
+        .init(id: "cafe-mint", name: "Cà Phê Mint", neighborhood: "Quận 1", category: "Cà phê", symbol: "cup.and.saucer.fill"),
+        .init(id: "noodle-house", name: "Phở Hẻm 32", neighborhood: "Quận 1", category: "Ăn uống", symbol: "fork.knife"),
+        .init(id: "riverside-bar", name: "Riverside Bar", neighborhood: "Quận 4", category: "Đồ uống", symbol: "wineglass.fill"),
+        .init(id: "coworking-loft", name: "Loft Coworking", neighborhood: "Quận 1", category: "Làm việc", symbol: "laptopcomputer"),
+        .init(id: "night-market", name: "Chợ Đêm Bến Thành", neighborhood: "Quận 1", category: "Khám phá", symbol: "bag.fill"),
+        .init(id: "quiet-park", name: "Công Viên Tao Đàn", neighborhood: "Quận 1", category: "Ngoài trời", symbol: "leaf.fill"),
     ]
 
     static let venueCandidates: [VenueCandidate] = [
@@ -75,24 +78,34 @@ enum MockData {
     static let exclusions = PersonExclusions(selfID: "me", friendIDs: [], pendingIDs: [],
                                               blockedIDs: [], dismissedIDs: [])
 
+    static func venue(for id: SuggestionID) -> DisplayVenue? {
+        venues.first { $0.id == id }
+    }
+
     static func venueName(for id: SuggestionID) -> String {
-        venues.first { $0.id == id }?.name ?? id.rawValue
+        venue(for: id)?.name ?? id.rawValue
     }
 
     static func personName(for id: SuggestionID) -> String {
         people.first { $0.id == id }?.name ?? id.rawValue
     }
 
-    static func reasonLabel(_ reason: SuggestionReason, count: Int?) -> String {
+    private static func reasonLabel(_ reason: SuggestionReason, count: Int?) -> String {
         switch reason {
-        case .nearby: return "Nearby"
+        case .nearby: return "Near you"
         case .onYourMap: return "On your map"
-        case .visitedOften: return "You visit often"
-        case .usualTimeOfDay: return "Usual time of day"
-        case .friendsVisited: return "\(count ?? 0) friends went"
-        case .popular: return "Popular"
-        case .mutualFriends: return "\(count ?? 0) mutual friends"
-        case .sharedPlans: return "\(count ?? 0) shared plans"
+        case .visitedOften: return count.map { "You've been \($0) times" } ?? "You visit often"
+        case .usualTimeOfDay: return "Your usual time of day"
+        case .friendsVisited: return count.map { "\($0) friends went" } ?? "Friends went"
+        case .popular: return "Popular right now"
+        case .mutualFriends: return count.map { "\($0) mutual friends" } ?? "Mutual friends"
+        case .sharedPlans: return count.map { "\($0) shared plans" } ?? "Shared plans"
         }
+    }
+
+    /// Same shape as the host app's own `SuggestionReasonText.summary(_:)`: the top 2 reasons,
+    /// joined into one natural-reading line — not a badge per reason.
+    static func summary(_ reasons: [ReasonDetail]) -> String {
+        reasons.prefix(2).map { reasonLabel($0.reason, count: $0.count) }.joined(separator: " · ")
     }
 }
