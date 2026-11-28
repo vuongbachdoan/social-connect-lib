@@ -2,48 +2,50 @@
 inclusion: always
 ---
 
-# Sản phẩm: social-connect-lib
+# Product: social-connect-lib
 
-`social-connect-lib` (module Swift `SocialConnect`) là một thư viện chấm điểm/xếp hạng nhỏ,
-không phụ thuộc gì ngoài `Foundation`, dành cho các app mạng xã hội kiểu "check-in địa điểm".
-Thư viện xếp hạng hai thứ:
+`social-connect-lib` (Swift module `SocialConnect`) is a small scoring/ranking library with no
+dependency beyond `Foundation`, built for social check-in apps. It ranks two things:
 
-- **Địa điểm** người dùng có khả năng muốn check-in ngay bây giờ.
-- **Người** người dùng có thể muốn kết nối làm bạn.
+- **Venues** a user is likely to want to check in at right now.
+- **People** a user may want to connect with as a friend.
 
-Thư viện là một hàm chấm điểm thuần: nhận dữ liệu app đã có sẵn và được phép đọc, trả về danh
-sách đã xếp hạng kèm lý do máy đọc được, và không làm gì khác — không mạng, không ghi đĩa,
-không truy cập vị trí, không giao diện, không machine learning.
+The library is a pure scoring function: it takes data the host app already holds and is allowed to
+read, returns a ranked list with machine-readable reasons, and does nothing else — no network, no
+disk, no location access, no UI, no machine learning.
 
-## Vì sao thư viện tồn tại
+## Why the library exists
 
-Logic xếp hạng "gợi ý cái gì" bị tách khỏi app gốc (một app check-in địa điểm đóng nguồn,
-tiếng Việt) để:
+The "what to suggest" ranking logic was split out of its original host app (a closed-source,
+Vietnamese-language check-in app) so that it could:
 
-1. Có thể kiểm thử độc lập trên macOS CI mà không cần Xcode project của app.
-2. Công khai mã nguồn mà không làm lộ thương hiệu, backend hay chuỗi giao diện của app gốc.
-3. Buộc ranh giới quyền riêng tư nằm ở mức kiểu dữ liệu (xem `.kiro/specs/suggestion-engine-library/requirements.md`,
-   Yêu cầu 4): kiểu đầu vào chỉ nhận số liệu tổng hợp (số bạn chung, số lượt ghé), không bao giờ
-   nhận danh tính bên thứ ba, danh bạ hay dữ liệu riêng tư của người khác.
+1. Be tested independently on macOS CI, without that app's Xcode project.
+2. Be open-sourced without leaking the host app's branding, backend, or display strings.
+3. Force the privacy boundary down to the type level (see
+   `.kiro/specs/suggestion-engine-library/requirements.md`, Requirement 4): input types only accept
+   already-aggregated numbers (a mutual friend count, a visit count), never a third party's
+   identity, contacts, or someone else's private data.
 
-## Nguyên tắc thiết kế không được phá vỡ
+## Design principles that must not be broken
 
-- **Thuần và tất định.** Cùng đầu vào + cấu hình + đồng hồ → cùng kết quả. Không đọc `Date()`
-  trực tiếp; luôn qua `SuggestionClock`.
-- **Không I/O.** Không mạng, không file, không `UserDefaults`/Keychain, không log dữ liệu người
-  dùng. App gọi là bên giữ trạng thái (bật/tắt, danh sách đã bỏ qua).
-- **Rule-based, giải thích được.** Không mô hình học máy, không file model. Mỗi gợi ý có 1–3 lý
-  do dạng enum ổn định (`nearby`, `mutualFriends`, ...), không phải điểm số mờ.
-- **Tín hiệu thiếu không phải lỗi.** Một tín hiệu vắng mặt (ví dụ chưa có vị trí) chỉ làm giảm độ
-  tin cậy của điểm, không loại ứng viên và không làm hàm lỗi.
-- **Allow-list, không block-list, cho dữ liệu nhạy cảm.** Kiểu đầu vào (`VenueCandidate`,
-  `PersonCandidate`, ...) chỉ có đúng các trường được liệt kê trong spec. Thêm trường mới có thể
-  mang theo dữ liệu nhạy cảm cần được duyệt rõ ràng, không được âm thầm thêm.
+- **Pure and deterministic.** Same input + configuration + clock → same result. Never read
+  `Date()` directly; always go through `SuggestionClock`.
+- **No I/O.** No network, no files, no `UserDefaults`/Keychain, no logging of user data. The
+  calling app owns state (on/off switches, dismissal lists).
+- **Rule-based and explainable.** No machine-learning model, no model file. Every suggestion
+  carries 1–3 reasons as a stable enum (`nearby`, `mutualFriends`, ...), not an opaque score.
+- **A missing signal is not an error.** An absent signal (for example, no known position yet) only
+  lowers the score's confidence — it never excludes a candidate and never makes the function
+  error.
+- **An allow-list, not a block-list, for sensitive data.** Input types (`VenueCandidate`,
+  `PersonCandidate`, ...) only have exactly the fields listed in the spec. A new field could carry
+  sensitive data and must go through explicit review — never added silently.
 
-## Tài liệu liên quan
+## Related documentation
 
 - [requirements.md](specs/suggestion-engine-library/requirements.md),
   [design.md](specs/suggestion-engine-library/design.md),
-  [tasks.md](specs/suggestion-engine-library/tasks.md) — spec đầy đủ đã dẫn tới code hiện tại.
-- [README.md](../README.md) (cài đặt, ví dụ dùng), [CONTRIBUTING.md](../CONTRIBUTING.md) (nguyên
-  tắc đóng góp, allow-list kiểu dữ liệu), [CHANGELOG.md](../CHANGELOG.md) (lịch sử theo semver).
+  [tasks.md](specs/suggestion-engine-library/tasks.md) — the full spec that drove the current code.
+- [README.md](../README.md) (installation, usage examples), [CONTRIBUTING.md](../CONTRIBUTING.md)
+  (contribution rules, the input-type allow-list), [CHANGELOG.md](../CHANGELOG.md) (history,
+  following semver).

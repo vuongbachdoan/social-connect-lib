@@ -2,50 +2,63 @@
 inclusion: always
 ---
 
-# Công nghệ và kiểm thử
+# Tech and testing
 
 ## Stack
 
-- Swift 5 language mode, chỉ import `Foundation`. Không phụ thuộc bên thứ ba, không UIKit/SwiftUI/
-  CoreLocation/Combine — thư viện phải build và test được trên macOS thuần, không cần Xcode
-  project của app tiêu thụ nào.
-- Platforms: iOS 16+ và macOS 13+ (khai báo trong `Package.swift`).
-- Swift Package Manager là công cụ build/test/phân phối duy nhất. Không có `.xcodeproj` trong
-  repo này.
+- Swift 5 language mode, importing only `Foundation`. No third-party dependency, no UIKit/
+  SwiftUI/CoreLocation/Combine — the library must build and test on plain macOS, with no
+  consuming app's Xcode project required.
+- Platforms: iOS 16+ and macOS 13+ (declared in `Package.swift`).
+- Swift Package Manager is the only build/test/distribution tool. There is no `.xcodeproj` in
+  this repo.
 
-## Lệnh kiểm thử
+## Commands
 
-| Việc | Lệnh |
+| Task | Command |
 | --- | --- |
 | Build | `swift build` |
-| Chạy toàn bộ test | `swift test` |
-| Chỉ test thuộc tính | `swift test --filter PropertyTests` |
-| Chỉ benchmark | `swift test --filter PerformanceTests` |
+| Run all tests | `swift test` |
+| Property tests only | `swift test --filter PropertyTests` |
+| Benchmark only | `swift test --filter PerformanceTests` |
 
-CI (`.github/workflows/ci.yml`) chạy `swift build` rồi `swift test` trên `macos-latest`, chỉ khi
-`push`/`pull_request` nhắm vào `main`, vì mỗi lần chạy tốn phút CI macOS.
+CI (`.github/workflows/ci.yml`) runs `swift build` then `swift test` on `macos-latest`, only when
+a `push`/`pull_request` targets `main`, since every run spends macOS CI minutes.
 
-## Nguyên tắc kiểm thử
+## Testing principles
 
-- **Dữ liệu tổng hợp, có seed.** Không commit dữ liệu người dùng thật, ảnh chụp production hay
-  tên thật. `TestSupport.swift` sinh ứng viên/lịch sử giả bằng generator có seed, để test thuộc
-  tính fail được replay.
-- **Bốn lớp test, mỗi lớp bắt một loại lỗi khác nhau:**
-  1. *Unit* — hành vi theo từng điều khoản yêu cầu (ví dụ "người dùng chưa có lịch sử vẫn có
-     danh sách").
-  2. *Property* — 10 tính chất bất biến (khoảng giá trị, tất định, thứ tự, giới hạn, loại trừ,
-     đơn điệu theo khoảng cách, tín hiệu thiếu không lỗi, số lượng lý do, dữ liệu xấu không crash,
-     công tắc tắt) kiểm trên đầu vào sinh ngẫu nhiên.
-  3. *Golden* — vài kịch bản cố định để bắt thay đổi điểm số ngoài ý muốn khi sửa công thức.
-  4. *Performance* — benchmark 500 ứng viên / 5.000 bản ghi lịch sử, mục tiêu dưới 50 ms.
-- **Đo trước khi tin.** Số liệu hiệu năng trong README được đo trên Mac; đo lại trên thiết bị iOS
-  thấp nhất mà app tiêu thụ hỗ trợ trước khi dựa vào đó.
+- **Synthetic, seeded data only.** Never commit real user data, production screenshots, or real
+  names. `TestSupport.swift` generates fake candidates/history with a seeded generator, so a
+  failing property test can be replayed.
+- **Four test layers, each catching a different class of bug:**
+  1. *Unit* — behavior per requirement clause (for example, "a user with no history still gets a
+     list").
+  2. *Property* — 10 invariants (range, determinism, ordering, limit, exclusion, monotonic in
+     distance, missing signal never errors, reason count, bad data never crashes, switch off)
+     checked over randomly generated input.
+  3. *Golden* — a handful of fixed scenarios that catch unintended score drift when a formula
+     changes.
+  4. *Performance* — a benchmark over 500 candidates / 5,000 history records, targeting under
+     50 ms.
+- **Measure before trusting.** The performance numbers in the README were measured on a Mac;
+  re-measure on the lowest-end iOS device a consuming app supports before relying on them there.
 
-## Phát hành
+## Release
 
-- Semantic versioning, lịch sử ở `CHANGELOG.md` theo định dạng Keep a Changelog.
-- Tag phát hành tạo qua GitHub Release (không qua `git tag` cục bộ nếu máy build thiếu GPG secret
-  key để ký tag).
-- Trước khi push lên remote công khai: quét `git log -p` và cây file tìm khóa, thông tin cấu
-  hình, tên miền nội bộ hay đường dẫn tới mã nguồn của bất kỳ app tiêu thụ nào (xem
-  `.kiro/specs/suggestion-engine-library/requirements.md`, Yêu cầu 8.5).
+- Semantic versioning, history in `CHANGELOG.md` in Keep a Changelog format.
+- A release tag is created via a GitHub Release (not a local `git tag`, if the build machine has
+  no GPG secret key to sign a tag with).
+- Before pushing to a public remote: scan `git log -p` and the file tree for keys, configuration
+  details, internal domain names, or paths into any consuming app's source (see
+  `.kiro/specs/suggestion-engine-library/requirements.md`, Requirement 8.5).
+
+## Example apps
+
+`CheckInDemo/` and `StudyBuddyFinder/` are each their own Swift package (own `Package.swift`,
+depending on this one by relative path `../`). They are not part of the `SocialConnect` library
+target or its test suite — build/run them from inside their own folder:
+
+```
+cd CheckInDemo && swift run
+cd StudyBuddyFinder && swift run
+```

@@ -2,32 +2,33 @@
 inclusion: always
 ---
 
-# Cấu trúc repo social-connect-lib
+# social-connect-lib repo structure
 
-| Đường dẫn | Trách nhiệm |
+| Path | Responsibility |
 | --- | --- |
-| `Package.swift` | Nguồn cấu hình SPM duy nhất: swift-tools-version 5.9, platforms iOS 16 / macOS 13, `swiftLanguageVersions: [.v5]`, một target thư viện (`SocialConnect`) và một target test. |
-| `Sources/SocialConnect/Public/` | Toàn bộ bề mặt API công khai: `SuggestionEngine`, `SuggestionConfiguration`, `Identifiers` (`SuggestionID`, `Coordinate`), `VenueTypes`, `PersonTypes`, `Reason`, `Clock`. Đây là hợp đồng ổn định giữa các phiên bản major — xem `CONTRIBUTING.md` trước khi đổi tên hoặc kiểu ở đây. |
-| `Sources/SocialConnect/Internal/` | Thuật toán không public: `Geo` (haversine, kiểm tra tọa độ), `Normalization` (các hàm chuẩn hóa `exp`/`log`), `TimeAffinity` (hợp giờ/loại ngày), `VenueScorer`, `PersonScorer`, `Scoring` (chấm điểm, xếp hạng, chọn lý do dùng chung cho cả hai scorer). |
-| `Tests/SocialConnectTests/` | `FoundationTests` (Geo/Normalization), `VenueSuggestionTests`, `PersonSuggestionTests` (hành vi theo từng yêu cầu), `PropertyTests` (10 tính chất bất biến, đầu vào sinh ngẫu nhiên có seed), `GoldenTests` (kịch bản cố định bắt thay đổi điểm ngoài ý muốn), `PerformanceTests` (benchmark 500 ứng viên / 5.000 bản ghi), `TestSupport` (sinh dữ liệu giả). |
-| `.kiro/specs/suggestion-engine-library/` | Spec đã dẫn tới code hiện tại: `requirements.md` (yêu cầu theo EARS-style), `design.md` (API, thuật toán, lý do mỗi quyết định), `tasks.md` (kế hoạch triển khai, đã đánh dấu hoàn tất). |
-| `.kiro/steering/` | Ba file này: ngữ cảnh sản phẩm, cấu trúc repo, công nghệ/lệnh — nạp vào mọi phiên làm việc với Kiro trong repo này. |
-| `.github/workflows/ci.yml` | `swift build` + `swift test` trên `macos-latest`, chạy khi `push`/`pull_request` lên `main`. |
-| `README.md` | Cài đặt qua SPM, ví dụ dùng cho cả hai loại gợi ý, bảng tín hiệu/trọng số, cam kết riêng tư, hiệu năng đo được. |
-| `CONTRIBUTING.md` | Phạm vi trong/ngoài, quy tắc nền (chỉ `Foundation`, không I/O, tất định, bảo vệ allow-list kiểu dữ liệu), quy trình pull request. |
-| `SECURITY.md` | Cách báo lỗ hổng. |
-| `CHANGELOG.md` | Theo [Keep a Changelog](https://keepachangelog.com) và semver — mọi thay đổi công thức chấm điểm phải ghi ở đây kèm lý do. |
+| `Package.swift` | The single SPM configuration source: swift-tools-version 5.9, platforms iOS 16 / macOS 13, `swiftLanguageVersions: [.v5]`, one library target (`SocialConnect`) and one test target. |
+| `Sources/SocialConnect/Public/` | The entire public API surface: `SuggestionEngine`, `SuggestionConfiguration`, `Identifiers` (`SuggestionID`, `Coordinate`), `VenueTypes`, `PersonTypes`, `Reason`, `Clock`. This is the stable contract across major versions — check `CONTRIBUTING.md` before renaming or retyping anything here. |
+| `Sources/SocialConnect/Internal/` | Non-public algorithm code: `Geo` (haversine, coordinate validation), `Normalization` (the `exp`/`log` normalization functions), `TimeAffinity` (time-of-day/day-kind match), `VenueScorer`, `PersonScorer`, `Scoring` (scoring, ranking, and reason selection shared by both scorers). |
+| `Tests/SocialConnectTests/` | `FoundationTests` (Geo/Normalization), `VenueSuggestionTests`, `PersonSuggestionTests` (behavior per requirement), `PropertyTests` (10 invariant properties over seeded random input), `GoldenTests` (fixed scenarios that catch unintended score drift), `PerformanceTests` (benchmark over 500 candidates / 5,000 history records), `TestSupport` (fake-data generation). |
+| `.kiro/specs/suggestion-engine-library/` | The spec that drove the current code: `requirements.md` (EARS-style requirements), `design.md` (API, algorithm, the reasoning behind each decision), `tasks.md` (implementation plan, checked off as complete). |
+| `.kiro/steering/` | These three files: product context, repo structure, tech/commands — loaded into every Kiro session working in this repo. |
+| `.github/workflows/ci.yml` | `swift build` + `swift test` on `macos-latest`, run on `push`/`pull_request` to `main`. |
+| `README.md` | SPM installation, a usage example for each suggestion kind, the signal/weight table, privacy commitments, measured performance. |
+| `CONTRIBUTING.md` | In/out of scope, ground rules (only `Foundation`, no I/O, deterministic, protect the input-type allow-list), pull request process. |
+| `SECURITY.md` | How to report a vulnerability. |
+| `CHANGELOG.md` | Follows [Keep a Changelog](https://keepachangelog.com) and semver — every scoring-formula change must be recorded here with a reason. |
+| `CheckInDemo/`, `StudyBuddyFinder/` | Two standalone example apps, each its own Swift package depending on this one by relative path, showing the engine reused unmodified across two unrelated domains (see each folder's own `README`/source). |
 
-## Cách tra source theo luồng
+## Where to look, by task
 
-- **Thêm hoặc đổi một tín hiệu chấm điểm** (địa điểm hoặc người): sửa kiểu đầu vào ở
-  `Public/VenueTypes.swift`/`PersonTypes.swift` nếu cần trường mới (qua allow-list, xem
-  `CONTRIBUTING.md`), thêm trọng số/hằng số vào `Public/Configuration.swift`, chuẩn hóa tín hiệu
-  trong `Internal/VenueScorer.swift`/`PersonScorer.swift`, rồi cập nhật bảng tín hiệu trong
-  `README.md` và `.kiro/specs/suggestion-engine-library/design.md`. Mọi thay đổi công thức cần
-  cập nhật `GoldenTests` và ghi vào `CHANGELOG.md` (xem quy tắc nền số 7 trong `CONTRIBUTING.md`).
-- **Thêm một lý do gợi ý mới**: thêm case vào `SuggestionReason` (`Public/Reason.swift`) — giá trị
-  thô là hợp đồng công khai, không đổi tên case đã phát hành trong cùng major version.
-- **Đổi hành vi xếp hạng/giới hạn/loại trừ**: `Internal/Scoring.swift`.
-- **Kiểm tra một thay đổi không phá vỡ tính bất biến**: chạy `swift test --filter PropertyTests`
-  trước, vì test thuộc tính bắt lỗi rộng hơn test đơn vị.
+- **Adding or changing a scoring signal** (venue or person): change the input type in
+  `Public/VenueTypes.swift`/`PersonTypes.swift` if a new field is needed (through the allow-list,
+  see `CONTRIBUTING.md`), add a weight/constant to `Public/Configuration.swift`, normalize the
+  signal in `Internal/VenueScorer.swift`/`PersonScorer.swift`, then update the signal table in
+  `README.md` and `.kiro/specs/suggestion-engine-library/design.md`. Any formula change needs an
+  updated `GoldenTests` entry and a `CHANGELOG.md` note (see ground rule 7 in `CONTRIBUTING.md`).
+- **Adding a new suggestion reason**: add a case to `SuggestionReason` (`Public/Reason.swift`) — its
+  raw value is public API, never rename a shipped case within the same major version.
+- **Changing ranking/limit/exclusion behavior**: `Internal/Scoring.swift`.
+- **Checking that a change doesn't break an invariant**: run `swift test --filter PropertyTests`
+  first — property tests catch a wider class of bugs than unit tests.
