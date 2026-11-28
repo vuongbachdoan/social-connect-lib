@@ -113,9 +113,19 @@ private struct VenueRow: View {
     var body: some View {
         HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Theme.raised)
-                .frame(width: 60, height: 60)
-                .overlay(Image(systemName: venue?.symbol ?? "mappin").foregroundStyle(Theme.accentInk).font(.system(size: 20)))
+                .fill(LinearGradient(colors: venue?.tint ?? [Theme.raised, Theme.raised],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 64, height: 64)
+                .overlay {
+                    Image(systemName: venue?.symbol ?? "mappin")
+                        .font(.system(size: 22))
+                        .foregroundStyle(.white.opacity(0.92))
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(.white.opacity(0.08), lineWidth: 1)
+                }
             VStack(alignment: .leading, spacing: 4) {
                 Text(venue?.name ?? "—").font(Theme.title(15)).foregroundStyle(Theme.ink).lineLimit(1)
                 Text(venue?.neighborhood ?? "").font(Theme.text(12)).foregroundStyle(Theme.muted).lineLimit(1)

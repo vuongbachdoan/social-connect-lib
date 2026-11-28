@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import SocialConnect
 
 /// Synthetic data standing in for what a real host app would already have on hand:
@@ -13,15 +14,25 @@ enum MockData {
         let neighborhood: String
         let category: String
         let symbol: String
+        /// A per-category gradient standing in for a real venue photo (which the library never
+        /// sees or needs — it only ranks ids). Distinct, warm tones per category read as a photo
+        /// thumbnail at a glance; a flat icon tile did not.
+        let tint: [Color]
     }
 
     static let venues: [DisplayVenue] = [
-        .init(id: "cafe-mint", name: "Cà Phê Mint", neighborhood: "Quận 1", category: "Cà phê", symbol: "cup.and.saucer.fill"),
-        .init(id: "noodle-house", name: "Phở Hẻm 32", neighborhood: "Quận 1", category: "Ăn uống", symbol: "fork.knife"),
-        .init(id: "riverside-bar", name: "Riverside Bar", neighborhood: "Quận 4", category: "Đồ uống", symbol: "wineglass.fill"),
-        .init(id: "coworking-loft", name: "Loft Coworking", neighborhood: "Quận 1", category: "Làm việc", symbol: "laptopcomputer"),
-        .init(id: "night-market", name: "Chợ Đêm Bến Thành", neighborhood: "Quận 1", category: "Khám phá", symbol: "bag.fill"),
-        .init(id: "quiet-park", name: "Công Viên Tao Đàn", neighborhood: "Quận 1", category: "Ngoài trời", symbol: "leaf.fill"),
+        .init(id: "cafe-mint", name: "Cà Phê Mint", neighborhood: "Quận 1", category: "Cà phê",
+              symbol: "cup.and.saucer.fill", tint: [Color(hex: 0x8A5A32), Color(hex: 0x3E2A18)]),
+        .init(id: "noodle-house", name: "Phở Hẻm 32", neighborhood: "Quận 1", category: "Ăn uống",
+              symbol: "fork.knife", tint: [Color(hex: 0xC2452B), Color(hex: 0x5A1E12)]),
+        .init(id: "riverside-bar", name: "Riverside Bar", neighborhood: "Quận 4", category: "Đồ uống",
+              symbol: "wineglass.fill", tint: [Color(hex: 0x6B3FA0), Color(hex: 0x2A1740)]),
+        .init(id: "coworking-loft", name: "Loft Coworking", neighborhood: "Quận 1", category: "Làm việc",
+              symbol: "laptopcomputer", tint: [Color(hex: 0x2E6E8E), Color(hex: 0x113040)]),
+        .init(id: "night-market", name: "Chợ Đêm Bến Thành", neighborhood: "Quận 1", category: "Khám phá",
+              symbol: "bag.fill", tint: [Color(hex: 0xC99A2E), Color(hex: 0x4A3812)]),
+        .init(id: "quiet-park", name: "Công Viên Tao Đàn", neighborhood: "Quận 1", category: "Ngoài trời",
+              symbol: "leaf.fill", tint: [Color(hex: 0x3F7D4A), Color(hex: 0x163A1C)]),
     ]
 
     static let venueCandidates: [VenueCandidate] = [
