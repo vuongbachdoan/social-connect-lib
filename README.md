@@ -145,6 +145,23 @@ people expose only the kind of connection and a count, for example "3 mutual fri
 Measured on a Mac with 500 candidates and 5,000 history records: about 5 ms per call. Measure on
 your oldest supported device before relying on it there.
 
+## Example apps
+
+Two small, independent SwiftUI apps in this repo show the same engine reused for two unrelated
+products, with zero changes to `SocialConnect` itself:
+
+- **[CheckInDemo](CheckInDemo)** — the original domain: rank nearby venues to check in at, and
+  people you may want to connect with.
+- **[StudyBuddyFinder](StudyBuddyFinder)** — a campus app with nothing to do with check-ins.
+  "Venues" become study spots, "visits" become study sessions, "mutual friends" become mutual
+  classes — the exact same `SuggestionEngine` API, reframed.
+
+Each is its own Swift package that depends on this one by relative path. Run either with:
+
+```
+cd CheckInDemo && swift run        # or: cd StudyBuddyFinder && swift run
+```
+
 ## Development
 
 ```

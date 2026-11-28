@@ -25,3 +25,10 @@ and the project follows [Semantic Versioning](https://semver.org).
   (`SuggestionConfiguration.visitRecencyHalfLifeDays`, default 30 days) rather than a flat count, so
   recent visits count for more than old ones, matching the existing shared-plan-recency decay. This
   changes venue scores whenever own-visit history is present — see `GoldenTests.testFullSignalVenueScore`.
+
+### Added (repo content, no library behavior change)
+- `.kiro/specs/suggestion-engine-library/` and `.kiro/steering/`: the spec-driven requirements,
+  design and task plan that produced this library, and project steering docs.
+- Two example apps, `CheckInDemo` and `StudyBuddyFinder`, each a standalone Swift package
+  depending on this one by relative path, showing the unmodified engine reused across two
+  unrelated domains.
