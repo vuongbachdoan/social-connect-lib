@@ -90,6 +90,16 @@ let engine = try SuggestionEngine(configuration: config)   // throws on invalid 
 
 Use `FixedClock` (or your own `SuggestionClock`) for reproducible results in tests.
 
+### Arrival reminders
+
+Pass a region entry or a foreground location sample to `VenueArrivalPolicy.action`, along with
+the venue's map membership and the date of its last notification. The policy returns
+`.suggestCheckIn` for a place on the user's map or `.discoverVenue` for a nearby candidate
+outside it. Foreground samples use a 250 m distance limit and 150 m accuracy limit.
+Both entry sources use an eight-hour cooldown per venue.
+
+The host registers the region, provides candidates and timestamps, and delivers notifications.
+
 ## How scoring works
 
 Each signal is normalised to `0...1`. The score is the weighted mean of the signals that are

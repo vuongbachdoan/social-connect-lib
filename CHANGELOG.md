@@ -6,6 +6,7 @@ and the project follows [Semantic Versioning](https://semver.org).
 ## [Unreleased]
 
 ### Added
+- `VenueArrivalPolicy` evaluates region entries and foreground location samples for nearby check-in reminders.
 - `SuggestionEngine` with `suggestVenues` and `suggestPeople`.
 - Venue signals: distance, map membership, own visit count, time of day and day kind, friends who
   visited, app-wide popularity, plus a repeat-visit penalty or exclusion.
