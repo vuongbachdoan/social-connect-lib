@@ -39,6 +39,11 @@ struct PersonScorer {
                     count: candidate.sharedPlanCount))
             }
 
+            if let venues = candidate.sharedVenueCount {
+                signals.append(Signal(
+                    reason: .sharedVenues, weight: weights.sharedVenues,
+                    value: Normalization.logSaturation(venues, saturation: configuration.sharedVenueSaturation), count: venues))
+            }
             guard let score = Scoring.score(of: signals, totalWeight: totalWeight) else { continue }
             let reasons = Scoring.reasons(of: signals, threshold: configuration.reasonThreshold, maxReasons: configuration.maxReasons)
             guard !reasons.isEmpty else { continue }
@@ -53,6 +58,7 @@ struct PersonScorer {
         !candidate.id.rawValue.isEmpty
             && (candidate.mutualFriendCount ?? 0) >= 0
             && (candidate.sharedPlanCount ?? 0) >= 0
+            && (candidate.sharedVenueCount ?? 0) >= 0
             && (candidate.lastSharedPlanAt?.timeIntervalSince1970.isFinite ?? true)
     }
 }

@@ -20,6 +20,9 @@ struct VenueScorer {
         let radius = Self.effectiveRadius(context.maxRadiusMeters, fallback: configuration.maxRadiusMeters)
         let visits = Self.index(history)
         let hasHistory = !visits.isEmpty
+        let categoryProfile = Self.categoryProfile(
+            history, now: now, goldenDwellThreshold: configuration.goldenDwellThreshold,
+            halfLifeDays: configuration.visitRecencyHalfLifeDays)
         let nowLocal = LocalTime(now, timeZone: context.timeZone)
 
         var skipped = 0
@@ -49,7 +52,8 @@ struct VenueScorer {
             var signals: [Signal] = []
             if let distance {
                 signals.append(Signal(reason: .nearby, weight: weights.distance,
-                                      value: Normalization.exponentialDecay(distance, scale: configuration.distanceScaleMeters), count: nil))
+                                      value: Normalization.exponentialDecay(distance, scale: configuration.distanceScaleMeters), count: nil,
+                                      distanceMeters: distance))
             }
             if let onMap = candidate.isOnUserMap {
                 signals.append(Signal(reason: .onYourMap, weight: weights.onUserMap, value: onMap ? 1 : 0, count: nil))
@@ -79,6 +83,12 @@ struct VenueScorer {
                     value: Normalization.logSaturation(community, saturation: configuration.popularitySaturation), count: community))
             }
 
+            if let category = candidate.categoryID, categoryProfile.total > 0 {
+                let share = (categoryProfile.byCategory[category] ?? 0) / categoryProfile.total
+                let evidence = min(1, categoryProfile.total / configuration.categoryEvidenceVisits)
+                signals.append(Signal(reason: .favoriteCategory, weight: weights.categoryAffinity,
+                                      value: Normalization.clamp01(share * evidence), count: nil))
+            }
             guard var score = Scoring.score(of: signals, totalWeight: totalWeight) else { continue }
             let reasons = Scoring.reasons(of: signals, threshold: configuration.reasonThreshold, maxReasons: configuration.maxReasons)
             guard !reasons.isEmpty else { continue }
@@ -89,10 +99,35 @@ struct VenueScorer {
             scored.append(Suggestion(id: candidate.id, score: Normalization.clamp01(score), reasons: reasons))
         }
 
-        let ranked = Ranking.finalize(scored, limit: limit)
-        return SuggestionResult(suggestions: ranked.suggestions, skippedInvalidCount: skipped + ranked.duplicates)
+        let diversify = configuration.diversityPenalty > 0
+        let ranked = Ranking.finalize(scored, limit: diversify ? scored.count : limit)
+        guard diversify, limit > 0 else {
+            return SuggestionResult(suggestions: ranked.suggestions, skippedInvalidCount: skipped + ranked.duplicates)
+        }
+        var categories: [SuggestionID: SuggestionID] = [:]
+        for candidate in candidates { if let category = candidate.categoryID, categories[candidate.id] == nil { categories[candidate.id] = category } }
+        let diversified = Ranking.diversify(ranked.suggestions, category: { categories[$0] },
+                                            penalty: configuration.diversityPenalty, limit: limit)
+        return SuggestionResult(suggestions: diversified, skippedInvalidCount: skipped + ranked.duplicates)
     }
 
+    /// Recency-decayed share of qualifying own visits per category. Records without a category
+    /// are ignored, so hosts that never set `categoryID` get an empty profile.
+    private static func categoryProfile(
+        _ history: [VisitRecord], now: Date, goldenDwellThreshold: TimeInterval, halfLifeDays: Double
+    ) -> (byCategory: [SuggestionID: Double], total: Double) {
+        var byCategory: [SuggestionID: Double] = [:]
+        var total = 0.0
+        for record in history {
+            guard let category = record.categoryID, !category.rawValue.isEmpty,
+                  record.date.timeIntervalSince1970.isFinite,
+                  qualifies(record, goldenDwellThreshold: goldenDwellThreshold) else { continue }
+            let weight = Normalization.halfLifeDecay(now.timeIntervalSince(record.date) / 86_400, halfLife: halfLifeDays)
+            byCategory[category, default: 0] += weight
+            total += weight
+        }
+        return (byCategory, total)
+    }
     private static func isValid(_ candidate: VenueCandidate) -> Bool {
         !candidate.id.rawValue.isEmpty
             && candidate.coordinate.isValid

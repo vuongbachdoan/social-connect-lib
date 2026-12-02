@@ -7,6 +7,7 @@ struct Signal {
     /// Normalised value in `0...1`.
     let value: Double
     let count: Int?
+    var distanceMeters: Double? = nil
 }
 
 enum Scoring {
@@ -40,13 +41,14 @@ enum Scoring {
         let present = active.reduce(0.0) { $0 + $1.weight }
         guard present > 0 else { return [] }
 
-        struct Group { var contribution = 0.0; var value = 0.0; var count: Int? }
+        struct Group { var contribution = 0.0; var value = 0.0; var count: Int?; var distanceMeters: Double? }
         var groups: [SuggestionReason: Group] = [:]
         for signal in active {
             var group = groups[signal.reason] ?? Group()
             group.contribution += signal.weight * signal.value / present
             group.value = max(group.value, signal.value)
             if group.count == nil { group.count = signal.count }
+            if group.distanceMeters == nil { group.distanceMeters = signal.distanceMeters }
             groups[signal.reason] = group
         }
 
@@ -60,7 +62,7 @@ enum Scoring {
         let all = groups.map { ($0.key, $0.value) }.filter { $0.1.contribution > 0 }
         var chosen = ordered(all.filter { $0.1.value >= threshold })
         if chosen.isEmpty, let best = ordered(all).first { chosen = [best] }
-        return chosen.prefix(maxReasons).map { ReasonDetail(reason: $0.0, count: $0.1.count) }
+        return chosen.prefix(maxReasons).map { ReasonDetail(reason: $0.0, count: $0.1.count, distanceMeters: $0.1.distanceMeters) }
     }
 }
 
@@ -85,5 +87,28 @@ enum Ranking {
             }
         }
         return (unique, duplicates)
+    }
+    /// Greedy re-ranking: each pick lowers the score of later suggestions in the same category by
+    /// `penalty` per earlier pick. `sorted` must already be ranked and free of repeated ids.
+    /// Returned scores are the adjusted ones, so the result stays sorted by score descending.
+    static func diversify(
+        _ sorted: [Suggestion], category: (SuggestionID) -> SuggestionID?, penalty: Double, limit: Int
+    ) -> [Suggestion] {
+        var remaining = sorted
+        var picked: [Suggestion] = []
+        var counts: [SuggestionID: Int] = [:]
+        while picked.count < limit, !remaining.isEmpty {
+            var bestIndex = 0
+            var bestScore = -1.0
+            for (index, suggestion) in remaining.enumerated() {
+                let earlier = category(suggestion.id).map { counts[$0] ?? 0 } ?? 0
+                let adjusted = suggestion.score * pow(1 - penalty, Double(earlier))
+                if adjusted > bestScore { bestScore = adjusted; bestIndex = index }
+            }
+            let chosen = remaining.remove(at: bestIndex)
+            picked.append(Suggestion(id: chosen.id, score: bestScore, reasons: chosen.reasons))
+            if let key = category(chosen.id) { counts[key, default: 0] += 1 }
+        }
+        return picked
     }
 }

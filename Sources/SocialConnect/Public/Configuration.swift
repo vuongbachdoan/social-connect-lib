@@ -21,11 +21,15 @@ public struct SuggestionConfiguration: Sendable, Equatable {
         public var timeAffinity: Double = 0.15
         public var friendsVisited: Double = 0.10
         public var popularity: Double = 0.15
+        /// Weight of the `favoriteCategory` signal. Off (0) by default so existing scores do not
+        /// change. Set it, for example to 0.10, once candidates and visits carry `categoryID`.
+        public var categoryAffinity: Double = 0
         public init() {}
 
         var all: [(String, Double)] {
             [("distance", distance), ("onUserMap", onUserMap), ("visitFrequency", visitFrequency),
-             ("timeAffinity", timeAffinity), ("friendsVisited", friendsVisited), ("popularity", popularity)]
+             ("timeAffinity", timeAffinity), ("friendsVisited", friendsVisited), ("popularity", popularity),
+             ("categoryAffinity", categoryAffinity)]
         }
     }
 
@@ -34,10 +38,13 @@ public struct SuggestionConfiguration: Sendable, Equatable {
         public var mutualFriends: Double = 0.60
         public var sharedPlans: Double = 0.25
         public var sharedPlanRecency: Double = 0.15
+        /// Weight of the `sharedVenues` signal. Off (0) by default so existing scores do not change.
+        public var sharedVenues: Double = 0
         public init() {}
 
         var all: [(String, Double)] {
-            [("mutualFriends", mutualFriends), ("sharedPlans", sharedPlans), ("sharedPlanRecency", sharedPlanRecency)]
+            [("mutualFriends", mutualFriends), ("sharedPlans", sharedPlans), ("sharedPlanRecency", sharedPlanRecency),
+             ("sharedVenues", sharedVenues)]
         }
     }
 
@@ -82,6 +89,13 @@ public struct SuggestionConfiguration: Sendable, Equatable {
     public var visitRecencyHalfLifeDays: Double = 30
     public var friendVisitSaturation: Double = 5
     public var popularitySaturation: Double = 50
+    /// Number of category-tagged own visits (recency-decayed) at which the category signal is
+    /// fully trusted. With fewer, the signal is scaled down, so one visit does not define a taste.
+    public var categoryEvidenceVisits: Double = 3
+    /// Score multiplier applied for each higher-ranked suggestion of the same category already
+    /// picked, `0...1`. 0 turns diversification off (default). 0.3 means the second cafe in the
+    /// list keeps 70% of its score and the third keeps 49%.
+    public var diversityPenalty: Double = 0
     /// A venue visited within this many seconds is considered "just visited". Default 4 hours.
     public var repeatWindow: TimeInterval = 4 * 3_600
     /// Score multiplier for a just-visited venue when `repeatPolicy == .penalize`, `0...1`.
@@ -93,6 +107,8 @@ public struct SuggestionConfiguration: Sendable, Equatable {
     public var sharedPlanSaturation: Double = 5
     /// Days after which a shared plan counts half as much.
     public var sharedPlanHalfLifeDays: Double = 60
+    /// Number of shared venues at which the shared-venue signal saturates.
+    public var sharedVenueSaturation: Double = 5
 
     // Explanations
     /// A signal becomes a reason when its normalised value is at least this, `0...1`.
@@ -136,6 +152,9 @@ public struct SuggestionConfiguration: Sendable, Equatable {
         try positive(mutualFriendSaturation, "mutualFriendSaturation")
         try positive(sharedPlanSaturation, "sharedPlanSaturation")
         try positive(sharedPlanHalfLifeDays, "sharedPlanHalfLifeDays")
+        try positive(sharedVenueSaturation, "sharedVenueSaturation")
+        try positive(categoryEvidenceVisits, "categoryEvidenceVisits")
+        try unit(diversityPenalty, "diversityPenalty")
         try unit(offDayFactor, "offDayFactor")
         try unit(repeatPenalty, "repeatPenalty")
         try unit(reasonThreshold, "reasonThreshold")

@@ -83,10 +83,12 @@ final class PersonSuggestionTests: XCTestCase {
     func testPersonCandidateHasNoFieldForSensitiveData() {
         // Guard the privacy contract: the stored properties are an explicit allow-list.
         let labels = Set(Mirror(reflecting: F.person("a")).children.compactMap(\.label))
-        XCTAssertEqual(labels, ["id", "mutualFriendCount", "sharedPlanCount", "lastSharedPlanAt"])
+        // sharedVenueCount is an aggregate number: it never says which venues.
+        XCTAssertEqual(labels, ["id", "mutualFriendCount", "sharedPlanCount", "lastSharedPlanAt", "sharedVenueCount"])
         let exclusionLabels = Set(Mirror(reflecting: PersonExclusions()).children.compactMap(\.label))
         XCTAssertEqual(exclusionLabels, ["selfID", "friendIDs", "pendingIDs", "blockedIDs", "dismissedIDs"])
         let venueLabels = Set(Mirror(reflecting: F.venue("a")).children.compactMap(\.label))
-        XCTAssertEqual(venueLabels, ["id", "coordinate", "isOnUserMap", "friendVisitCount", "communityCheckinCount"])
+        // categoryID is an opaque host label for the venue itself, not data about a person.
+        XCTAssertEqual(venueLabels, ["id", "coordinate", "isOnUserMap", "friendVisitCount", "communityCheckinCount", "categoryID"])
     }
 }

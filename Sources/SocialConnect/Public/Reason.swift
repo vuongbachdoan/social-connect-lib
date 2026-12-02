@@ -12,9 +12,13 @@ public enum SuggestionReason: String, Sendable, CaseIterable, Hashable {
     case usualTimeOfDay
     case friendsVisited
     case popular
+    /// The venue's category matches categories the user visits most. Needs `categoryID` data.
+    case favoriteCategory
     // People
     case mutualFriends
     case sharedPlans
+    /// Both people have been to the same venues. Needs `sharedVenueCount` data.
+    case sharedVenues
 }
 
 /// A reason plus the aggregate number it is based on, when there is one
@@ -22,10 +26,12 @@ public enum SuggestionReason: String, Sendable, CaseIterable, Hashable {
 public struct ReasonDetail: Sendable, Hashable {
     public let reason: SuggestionReason
     public let count: Int?
-
-    public init(reason: SuggestionReason, count: Int? = nil) {
+    /// Distance in meters from the user, set only for `nearby`. Lets the host say "120 m away".
+    public let distanceMeters: Double?
+    public init(reason: SuggestionReason, count: Int? = nil, distanceMeters: Double? = nil) {
         self.reason = reason
         self.count = count
+        self.distanceMeters = distanceMeters
     }
 }
 

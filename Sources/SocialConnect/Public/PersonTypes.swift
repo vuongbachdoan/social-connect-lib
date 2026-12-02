@@ -11,13 +11,16 @@ public struct PersonCandidate: Sendable, Hashable {
     public let sharedPlanCount: Int?
     /// The most recent of those shared plans.
     public let lastSharedPlanAt: Date?
-
+    /// Number of venues both people have been to. An aggregate count only, never the venues.
+    public let sharedVenueCount: Int?
     public init(
         id: SuggestionID,
         mutualFriendCount: Int? = nil,
         sharedPlanCount: Int? = nil,
-        lastSharedPlanAt: Date? = nil
+        lastSharedPlanAt: Date? = nil,
+        sharedVenueCount: Int? = nil
     ) {
+        self.sharedVenueCount = sharedVenueCount
         self.id = id
         self.mutualFriendCount = mutualFriendCount
         self.sharedPlanCount = sharedPlanCount

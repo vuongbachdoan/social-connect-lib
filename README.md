@@ -100,6 +100,17 @@ Both entry sources use an eight-hour cooldown per venue.
 
 The host registers the region, provides candidates and timestamps, and delivers notifications.
 
+### Opt-in signals (0.3.0)
+Three additions are off by default so existing scores do not change:
+```swift
+var config = SuggestionConfiguration()
+config.venueWeights.categoryAffinity = 0.10   // needs VenueCandidate.categoryID and VisitRecord.categoryID
+config.personWeights.sharedVenues = 0.15      // needs PersonCandidate.sharedVenueCount
+config.diversityPenalty = 0.3                 // 2nd venue of a category keeps 70% of its score
+```
+`ReasonDetail.distanceMeters` is set for `nearby`, so the host can show "120 m away".
+`VenueArrivalPolicy.Configuration` makes the arrival limits tunable, and `scalingCooldown(by:)`
+lets a host back off after the user dismisses a venue.
 ## How scoring works
 
 Each signal is normalised to `0...1`. The score is the weighted mean of the signals that are
@@ -122,6 +133,7 @@ is still ranked by distance, map membership and popularity.
 | Time of day and weekday/weekend | 0.15 | Gaussian over hour difference, σ = 1.5 h | `usualTimeOfDay` |
 | Friends who visited | 0.10 | `ln(1+n) / ln(1+5)`, capped at 1 | `friendsVisited` |
 | App-wide popularity | 0.15 | `ln(1+n) / ln(1+50)`, capped at 1 | `popular` |
+| Favourite category (opt-in) | 0 | recency-decayed share of own visits in the venue's category, scaled by `min(1, total / categoryEvidenceVisits)` | `favoriteCategory` |
 
 A `VisitRecord` with a `dwellDuration` below `goldenDwellThreshold` (default 5 minutes) is a
 pass-by, not a visit: it is excluded from both the visit frequency and time-of-day signals. A
@@ -132,6 +144,7 @@ record with no `dwellDuration` (for example an explicit check-in) always qualifi
 | Mutual friends | 0.60 | `ln(1+n) / ln(1+10)`, capped at 1 | `mutualFriends` |
 | Shared plans | 0.25 | `ln(1+n) / ln(1+5)`, capped at 1 | `sharedPlans` |
 | Recency of the last shared plan | 0.15 | half-life 60 days | `sharedPlans` |
+| Shared venues (opt-in) | 0 | `ln(1+n) / ln(1+5)`, capped at 1 | `sharedVenues` |
 
 A venue visited within the last 4 hours is down-weighted (×0.3) or excluded, depending on
 `repeatPolicy`. Venues beyond 2 km are dropped. Each suggestion carries 1 to 3 reasons, ordered by

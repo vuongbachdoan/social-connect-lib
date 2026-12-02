@@ -33,14 +33,18 @@ public struct VenueCandidate: Sendable, Hashable {
     public let friendVisitCount: Int?
     /// App-wide aggregate of check-ins. A bare number: no identities.
     public let communityCheckinCount: Int?
-
+    /// Host-defined category of the venue (for example "cafe"). Used by the `favoriteCategory`
+    /// signal and by `SuggestionConfiguration.diversityPenalty`. The library never interprets it.
+    public let categoryID: SuggestionID?
     public init(
         id: SuggestionID,
         coordinate: Coordinate,
         isOnUserMap: Bool? = nil,
         friendVisitCount: Int? = nil,
-        communityCheckinCount: Int? = nil
+        communityCheckinCount: Int? = nil,
+        categoryID: SuggestionID? = nil
     ) {
+        self.categoryID = categoryID
         self.id = id
         self.coordinate = coordinate
         self.isOnUserMap = isOnUserMap
@@ -65,10 +69,13 @@ public struct VisitRecord: Sendable, Hashable {
     /// History"), which classifies a location as actually visited only once dwell time
     /// clears a threshold, rather than from mere proximity.
     public let dwellDuration: TimeInterval?
-
-    public init(venueID: SuggestionID, date: Date, dwellDuration: TimeInterval? = nil) {
+    /// Category of the venue at the time of the visit, in the same vocabulary as
+    /// `VenueCandidate.categoryID`. Optional: records without it do not feed the category signal.
+    public let categoryID: SuggestionID?
+    public init(venueID: SuggestionID, date: Date, dwellDuration: TimeInterval? = nil, categoryID: SuggestionID? = nil) {
         self.venueID = venueID
         self.date = date
         self.dwellDuration = dwellDuration
+        self.categoryID = categoryID
     }
 }

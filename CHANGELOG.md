@@ -5,6 +5,23 @@ and the project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.3.0]
+### Added
+- `ReasonDetail.distanceMeters`, set for the `nearby` reason.
+- `VenueCandidate.categoryID`, `VisitRecord.categoryID`, the opt-in `favoriteCategory` reason and
+  `venueWeights.categoryAffinity` (default 0), with `categoryEvidenceVisits`.
+- `SuggestionConfiguration.diversityPenalty` (default 0): greedy re-ranking that lowers repeated
+  categories in the returned list.
+- `PersonCandidate.sharedVenueCount`, the opt-in `sharedVenues` reason and
+  `personWeights.sharedVenues` (default 0), with `sharedVenueSaturation`. Aggregate count only.
+- `VenueArrivalPolicy.Configuration` and `scalingCooldown(by:)`. The static constants and the
+  existing function signatures are unchanged.
+### Changed
+- `SuggestionReason` has two new cases (`favoriteCategory`, `sharedVenues`). Hosts with an
+  exhaustive `switch` must handle them.
+- With every new option at its default, scores and order are identical to 0.2.0.
+## [0.2.0 and earlier]
+These entries were kept under Unreleased until now. `VenueArrivalPolicy` first ships in 0.3.0.
 ### Added
 - `VenueArrivalPolicy` evaluates region entries and foreground location samples for nearby check-in reminders.
 - `SuggestionEngine` with `suggestVenues` and `suggestPeople`.
