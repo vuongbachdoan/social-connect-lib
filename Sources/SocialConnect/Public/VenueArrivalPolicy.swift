@@ -34,14 +34,6 @@ public enum VenueArrivalPolicy {
             self.notificationCooldown = notificationCooldown
         }
         public static let `default` = Configuration()
-        /// A copy whose cooldown is multiplied by `factor`, for hosts that back off after the user
-        /// dismisses or ignores a venue. Non-finite or factors below 1 leave the cooldown unchanged.
-        public func scalingCooldown(by factor: Double) -> Configuration {
-            guard factor.isFinite, factor > 1 else { return self }
-            var copy = self
-            copy.notificationCooldown = notificationCooldown * factor
-            return copy
-        }
     }
     public static func accepts(_ event: Event) -> Bool {
         accepts(event, configuration: .default)

@@ -152,12 +152,9 @@ final class EnhancementTests: XCTestCase {
         XCTAssertFalse(VenueArrivalPolicy.accepts(event, configuration: strict))
     }
 
-    func testScalingTheCooldownBacksOffNotifications() {
+    func testCustomCooldownChangesWhenNotificationsRepeat() {
         let base = VenueArrivalPolicy.Configuration.default
-        let longer = base.scalingCooldown(by: 3)
-        XCTAssertEqual(longer.notificationCooldown, base.notificationCooldown * 3)
-        XCTAssertEqual(base.scalingCooldown(by: 0.5), base)
-        XCTAssertEqual(base.scalingCooldown(by: .nan), base)
+        let longer = VenueArrivalPolicy.Configuration(notificationCooldown: base.notificationCooldown * 3)
         let last = F.now.addingTimeInterval(-base.notificationCooldown - 1)
         XCTAssertNotNil(VenueArrivalPolicy.action(for: .regionEntry, isOnUserMap: true, lastNotificationAt: last, now: F.now))
         XCTAssertNil(VenueArrivalPolicy.action(for: .regionEntry, isOnUserMap: true, lastNotificationAt: last,

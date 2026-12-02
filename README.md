@@ -109,8 +109,7 @@ config.personWeights.sharedVenues = 0.15      // needs PersonCandidate.sharedVen
 config.diversityPenalty = 0.3                 // 2nd venue of a category keeps 70% of its score
 ```
 `ReasonDetail.distanceMeters` is set for `nearby`, so the host can show "120 m away".
-`VenueArrivalPolicy.Configuration` makes the arrival limits tunable, and `scalingCooldown(by:)`
-lets a host back off after the user dismisses a venue.
+`VenueArrivalPolicy.Configuration` makes the arrival limits and the cooldown tunable.
 ## How scoring works
 
 Each signal is normalised to `0...1`. The score is the weighted mean of the signals that are

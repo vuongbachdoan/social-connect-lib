@@ -14,8 +14,8 @@ and the project follows [Semantic Versioning](https://semver.org).
   categories in the returned list.
 - `PersonCandidate.sharedVenueCount`, the opt-in `sharedVenues` reason and
   `personWeights.sharedVenues` (default 0), with `sharedVenueSaturation`. Aggregate count only.
-- `VenueArrivalPolicy.Configuration` and `scalingCooldown(by:)`. The static constants and the
-  existing function signatures are unchanged.
+- `VenueArrivalPolicy.Configuration`: region radius, foreground distance, accuracy and cooldown are
+  tunable. The static constants and the existing function signatures are unchanged.
 ### Changed
 - `SuggestionReason` has two new cases (`favoriteCategory`, `sharedVenues`). Hosts with an
   exhaustive `switch` must handle them.
