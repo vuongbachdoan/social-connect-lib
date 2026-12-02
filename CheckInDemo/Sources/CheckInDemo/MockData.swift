@@ -109,8 +109,10 @@ enum MockData {
         case .usualTimeOfDay: return "Your usual time of day"
         case .friendsVisited: return count.map { "\($0) friends went" } ?? "Friends went"
         case .popular: return "Popular right now"
+        case .favoriteCategory: return "Your kind of place"
         case .mutualFriends: return count.map { "\($0) mutual friends" } ?? "Mutual friends"
         case .sharedPlans: return count.map { "\($0) shared plans" } ?? "Shared plans"
+        case .sharedVenues: return count.map { "\($0) places in common" } ?? "Places in common"
         }
     }
 

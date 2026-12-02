@@ -94,8 +94,10 @@ enum MockData {
         case .usualTimeOfDay: return "Your usual study time"
         case .friendsVisited: return "\(count ?? 0) classmates study here"
         case .popular: return "Popular on campus"
+        case .favoriteCategory: return "Your kind of spot"
         case .mutualFriends: return "\(count ?? 0) mutual classes"
         case .sharedPlans: return "\(count ?? 0) sessions together"
+        case .sharedVenues: return "\(count ?? 0) study spots in common"
         }
     }
 }
