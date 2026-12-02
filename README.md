@@ -19,7 +19,7 @@ access, and no UI.
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/vuongbachdoan/social-connect-lib.git", exact: "0.1.0")
+.package(url: "https://github.com/vuongbachdoan/social-connect-lib.git", exact: "0.3.0")
 ```
 
 ```swift
