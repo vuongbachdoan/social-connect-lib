@@ -1,0 +1,41 @@
+version: 2
+updates:
+  # GitHub Actions used by .github/workflows/ci.yml
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  # SocialConnect library itself — currently dependency-free (Foundation only), but this
+  # catches the day a dependency is ever added.
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+
+  # CheckInDemo example app (its own Package.swift, depends on this package by path)
+  - package-ecosystem: "swift"
+    directory: "/CheckInDemo"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "example-app"
+
+  # StudyBuddyFinder example app (its own Package.swift, depends on this package by path)
+  - package-ecosystem: "swift"
+    directory: "/StudyBuddyFinder"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "example-app"
